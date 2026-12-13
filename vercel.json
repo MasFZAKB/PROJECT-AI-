@@ -18,6 +18,12 @@
       }
     },
     {
+      "source": "/files/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "frontend"

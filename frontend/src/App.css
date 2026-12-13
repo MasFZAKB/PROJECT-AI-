@@ -208,6 +208,74 @@ a.primary-button {
   padding: 0 21px 12px;
 }
 
+/* ---------- Riwayat: pilih & hapus ---------- */
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.history-toolbar,
+.history-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 21px 15px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 12px;
+}
+
+.history-toolbar > div,
+.history-confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-confirm {
+  border-color: #d35c5c;
+  background: rgba(211, 92, 92, 0.08);
+}
+
+.history-card.selectable {
+  cursor: pointer;
+}
+
+.history-card.selectable:hover {
+  transform: none;
+}
+
+.history-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.history-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: rgba(17, 21, 27, 0.45);
+  color: #fff;
+}
+
+.history-card.selected .history-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
 .ghost-button {
   display: inline-flex;
   align-items: center;
@@ -439,6 +507,15 @@ a.primary-button {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px;
     padding: 0 14px 14px;
+  }
+
+  .history-toolbar,
+  .history-confirm {
+    margin: 0 14px 12px;
+  }
+
+  .history-actions {
+    justify-content: flex-start;
   }
 
   .detail-image {

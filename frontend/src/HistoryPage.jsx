@@ -8,19 +8,49 @@ function sortedCounts(counts) {
   return Object.entries(counts).sort((a, b) => b[1] - a[1]);
 }
 
-function HistoryCard({ item, colorOf }) {
+function HistoryCard({ item, colorOf, selectable, selected, onToggle }) {
   const counts = sortedCounts(item.counts);
   const thumb = fileUrl(item.annotated_url);
+  const [broken, setBroken] = useState(false);
+
+  function handleClick(event) {
+    if (!selectable) return;
+    event.preventDefault();
+    onToggle(item.id);
+  }
+
+  const className = [
+    "history-card",
+    selectable && "selectable",
+    selected && "selected",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <a className="history-card" href={`#riwayat/${item.id}`}>
+    <a
+      className={className}
+      href={`#riwayat/${item.id}`}
+      onClick={handleClick}
+      aria-pressed={selectable ? selected : undefined}
+    >
       <div className="history-thumb">
-        {thumb ? (
-          <img src={thumb} alt={`Hasil deteksi ${item.filename}`} loading="lazy" />
+        {thumb && !broken ? (
+          <img
+            src={thumb}
+            alt={`Hasil deteksi ${item.filename}`}
+            loading="lazy"
+            onError={() => setBroken(true)}
+          />
         ) : (
           <Icon name="image" size={26} />
         )}
         <span className="history-total">{item.total} objek</span>
+        {selectable && (
+          <span className="history-check" aria-hidden="true">
+            {selected && <Icon name="check" size={14} />}
+          </span>
+        )}
       </div>
       <div className="history-card-body">
         <strong title={item.filename}>{item.filename}</strong>
@@ -258,6 +288,11 @@ export default function HistoryPage({ selectedId, colorOf, onChanged }) {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const [confirm, setConfirm] = useState(null); // null | "selected" | "all"
+  const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const load = useCallback(async (offset) => {
     setLoading(true);
@@ -286,6 +321,75 @@ export default function HistoryPage({ selectedId, colorOf, onChanged }) {
     window.location.hash = "riwayat";
   }
 
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelected(new Set());
+    setConfirm(null);
+    setActionError("");
+  }
+
+  function toggleItem(id) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setConfirm(null);
+  }
+
+  const allLoadedSelected =
+    items.length > 0 && items.every((item) => selected.has(item.id));
+
+  function toggleAllLoaded() {
+    setSelected(
+      allLoadedSelected ? new Set() : new Set(items.map((item) => item.id)),
+    );
+    setConfirm(null);
+  }
+
+  async function deleteSelected() {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    setDeleting(true);
+    setActionError("");
+    try {
+      const result = await apiFetch("/api/history/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const gone = new Set(ids);
+      const remaining = items.filter((item) => !gone.has(item.id));
+      const newTotal = Math.max(0, total - result.deleted);
+      setItems(remaining);
+      setTotal(newTotal);
+      exitSelectMode();
+      onChanged();
+      if (remaining.length === 0 && newTotal > 0) load(0);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function deleteAll() {
+    setDeleting(true);
+    setActionError("");
+    try {
+      await apiFetch("/api/history", { method: "DELETE" });
+      setItems([]);
+      setTotal(0);
+      exitSelectMode();
+      onChanged();
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (selectedId != null) {
     return (
       <HistoryDetail
@@ -304,11 +408,92 @@ export default function HistoryPage({ selectedId, colorOf, onChanged }) {
           <p className="panel-kicker">ARSIP</p>
           <h2>Semua analisis</h2>
           <p className="panel-description">
-            Klik salah satu foto untuk melihat detail hasil deteksinya.
+            {selectMode
+              ? "Klik foto untuk memilih analisis yang ingin dihapus."
+              : "Klik salah satu foto untuk melihat detail hasil deteksinya."}
           </p>
         </div>
-        <span className="coming-badge">{total} analisis</span>
+        <div className="history-actions">
+          <span className="coming-badge">{total} analisis</span>
+          {total > 0 && !selectMode && (
+            <>
+              <button
+                className="ghost-button"
+                onClick={() => {
+                  setSelectMode(true);
+                  setConfirm(null);
+                }}
+              >
+                <Icon name="check" size={15} /> Pilih
+              </button>
+              <button
+                className="ghost-button danger"
+                onClick={() => setConfirm("all")}
+                disabled={deleting}
+              >
+                <Icon name="trash" size={15} /> Hapus semua
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      {selectMode && items.length > 0 && (
+        <div className="history-toolbar">
+          <span>
+            <strong>{selected.size}</strong> dipilih
+          </span>
+          <div>
+            <button className="ghost-button" onClick={toggleAllLoaded}>
+              {allLoadedSelected ? "Batalkan pilihan" : "Pilih semua yang tampil"}
+            </button>
+            <button
+              className="danger-button"
+              onClick={() => setConfirm("selected")}
+              disabled={selected.size === 0 || deleting}
+            >
+              Hapus terpilih{selected.size > 0 ? ` (${selected.size})` : ""}
+            </button>
+            <button
+              className="ghost-button"
+              onClick={exitSelectMode}
+              disabled={deleting}
+            >
+              <Icon name="close" size={14} /> Selesai
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirm && (
+        <div className="history-confirm" role="alertdialog">
+          <span>
+            {confirm === "all"
+              ? `Hapus SEMUA ${total} analisis beserta fotonya? Tindakan ini tidak bisa dibatalkan.`
+              : `Hapus ${selected.size} analisis terpilih beserta fotonya? Tindakan ini tidak bisa dibatalkan.`}
+          </span>
+          <div>
+            <button
+              className="ghost-button"
+              onClick={() => setConfirm(null)}
+              disabled={deleting}
+            >
+              Batal
+            </button>
+            <button
+              className="danger-button"
+              onClick={confirm === "all" ? deleteAll : deleteSelected}
+              disabled={deleting}
+            >
+              {deleting ? "Menghapus…" : "Ya, hapus"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {actionError && (
+        <p className="results-none history-error">{actionError}</p>
+      )}
 
       {error && items.length === 0 ? (
         <div className="results-empty">
@@ -338,7 +523,14 @@ export default function HistoryPage({ selectedId, colorOf, onChanged }) {
         <>
           <div className="history-grid">
             {items.map((item) => (
-              <HistoryCard key={item.id} item={item} colorOf={colorOf} />
+              <HistoryCard
+                key={item.id}
+                item={item}
+                colorOf={colorOf}
+                selectable={selectMode}
+                selected={selected.has(item.id)}
+                onToggle={toggleItem}
+              />
             ))}
           </div>
           {error && <p className="results-none history-error">{error}</p>}

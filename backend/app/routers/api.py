@@ -132,11 +132,35 @@ def get_history(analysis_id: int):
         created_at=r["created_at"],
     )
 
+def _remove_files(rows: list[dict]) -> None:
+    """Hapus foto asli & hasil deteksi milik riwayat yang sudah dihapus."""
+    for r in rows:
+        for folder, key in ((config.UPLOAD_DIR, "original_file"), (config.RESULT_DIR, "annotated_file")):
+            name = r.get(key)
+            if not name:
+                continue
+            try:
+                (folder / name).unlink(missing_ok=True)
+            except OSError:
+                pass  # file sedang dipakai/terkunci; baris DB tetap terhapus
+
+@router.post("/history/delete", response_model=schemas.DeleteResult)
+def delete_history_many(body: schemas.DeleteManyRequest):
+    """Hapus beberapa riwayat terpilih. ID yang tidak ada diabaikan."""
+    rows = history.delete_many(body.ids)
+    _remove_files(rows)
+    return schemas.DeleteResult(deleted=len(rows), ids=[r["id"] for r in rows])
+
+@router.delete("/history", response_model=schemas.DeleteResult)
+def delete_history_all():
+    """Hapus seluruh riwayat beserta fotonya."""
+    rows = history.delete_all()
+    _remove_files(rows)
+    return schemas.DeleteResult(deleted=len(rows), ids=[r["id"] for r in rows])
+
 @router.delete("/history/{analysis_id}", status_code=204)
 def delete_history(analysis_id: int):
     r = history.delete(analysis_id)
     if not r:
         raise HTTPException(404, "Riwayat tidak ditemukan.")
-    for folder, key in ((config.UPLOAD_DIR, "original_file"), (config.RESULT_DIR, "annotated_file")):
-        if r[key]:
-            (folder / r[key]).unlink(missing_ok=True)
+    _remove_files([r])

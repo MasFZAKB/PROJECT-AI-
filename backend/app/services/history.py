@@ -71,6 +71,27 @@ def delete(analysis_id: int) -> dict | None:
             con.execute("DELETE FROM analyses WHERE id = ?", (analysis_id,))
     return item
 
+def delete_many(ids: list[int]) -> list[dict]:
+    """Hapus beberapa riwayat sekaligus. ID yang tidak ada diabaikan.
+    Mengembalikan baris yang benar-benar terhapus (untuk membersihkan file foto)."""
+    ids = sorted(set(ids))
+    if not ids:
+        return []
+    marks = ", ".join("?" for _ in ids)
+    with _conn() as con:
+        rows = con.execute(
+            f"SELECT id, original_file, annotated_file FROM analyses WHERE id IN ({marks})", ids
+        ).fetchall()
+        con.execute(f"DELETE FROM analyses WHERE id IN ({marks})", ids)
+    return [dict(r) for r in rows]
+
+def delete_all() -> list[dict]:
+    """Hapus seluruh riwayat. Mengembalikan baris yang terhapus."""
+    with _conn() as con:
+        rows = con.execute("SELECT id, original_file, annotated_file FROM analyses").fetchall()
+        con.execute("DELETE FROM analyses")
+    return [dict(r) for r in rows]
+
 def stats() -> dict:
     with _conn() as con:
         r = con.execute(
