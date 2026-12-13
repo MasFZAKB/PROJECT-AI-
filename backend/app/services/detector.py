@@ -119,13 +119,10 @@ class Detector:
         out.sort(key=lambda d: d.confidence, reverse=True)
         return out, elapsed
 
-
-# --------------------------------------------------------------------- utils
 def load_image(data: bytes) -> Image.Image:
     img = Image.open(io.BytesIO(data))
     img = ImageOps.exif_transpose(img)  # hormati rotasi foto dari HP
     return img.convert("RGB")
-
 
 def draw_detections(image: Image.Image, dets: list[RawDetection]) -> Image.Image:
     """Gambar kotak + label pada salinan gambar."""
@@ -147,6 +144,4 @@ def draw_detections(image: Image.Image, dets: list[RawDetection]) -> Image.Image
             cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 1, cv2.LINE_AA,
         )
     return Image.fromarray(canvas[:, :, ::-1])
-
-
 detector = Detector()

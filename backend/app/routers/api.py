@@ -103,7 +103,6 @@ def detect(
         model=schemas.ModelInfo(**detector.info()),
     )
 
-
 @router.get("/history", response_model=schemas.HistoryList)
 def list_history(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     rows, total = history.list_(limit, offset)
@@ -118,7 +117,6 @@ def list_history(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge
     ]
     return schemas.HistoryList(items=items, total=total)
 
-
 @router.get("/history/{analysis_id}", response_model=schemas.DetectResponse)
 def get_history(analysis_id: int):
     r = history.get(analysis_id)
@@ -132,7 +130,6 @@ def get_history(analysis_id: int):
         inference_ms=r["inference_ms"] or 0,
         model=schemas.ModelInfo(**detector.info()),
     )
-
 
 @router.delete("/history/{analysis_id}", status_code=204)
 def delete_history(analysis_id: int):

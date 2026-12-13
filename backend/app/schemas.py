@@ -8,7 +8,6 @@ class BBox(BaseModel):
     y2: float
 
 class BBoxNorm(BaseModel):
-    """Koordinat relatif (0-1) agar mudah dipakai sebagai overlay CSS."""
     x: float
     y: float
     w: float

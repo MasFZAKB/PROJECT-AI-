@@ -17,7 +17,7 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env               # opsional
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000 
 ```
 
 Dokumentasi interaktif: http://localhost:8000/docs
@@ -81,7 +81,7 @@ async function detect(file, categories = []) {
 ```
 CORS sudah mengizinkan `http://localhost:5173` (Vite). Ubah lewat `CORS_ORIGINS` di `.env`.
 
-## Dataset & training
+
 
 ```bash
 python scripts/prepare_dataset.py auto     # dataset placeholder otomatis (COCO128)
@@ -91,7 +91,8 @@ python scripts/train.py --epochs 100       # train -> otomatis ke models/best.pt
 Jika `dataset/` kosong, `train.py` menyiapkan dataset placeholder sendiri.
 Detail format ada di `../dataset/README.md`. Setelah training, restart `uvicorn`.
 
-## Struktur
+
+
 ```
 app/
   main.py            aplikasi FastAPI, CORS, file statis
@@ -105,7 +106,8 @@ models/              taruh best.pt di sini
 storage/             unggahan, hasil, dan database (diabaikan git)
 ```
 
-## Menambah / mengubah kategori
+
+
 Edit `CATEGORIES` (nama + warna) dan `COCO_ALIASES` di `app/config.py`.
 Urutan `CATEGORIES` = id kelas pada dataset; `scripts/train.py` otomatis
 menulis ulang `dataset/data.yaml` agar selalu sinkron. Jika urutan/kelas
