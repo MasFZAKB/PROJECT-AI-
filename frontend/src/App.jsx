@@ -1,17 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import DetectionImage from "./DetectionImage.jsx";
 import HistoryPage from "./HistoryPage.jsx";
 import Icon from "./Icon.jsx";
 import { API, apiFetch, fileUrl, pad } from "./api.js";
 import "./index.css";
 import "./App.css";
 
+// Daftar cadangan jika backend mati; samakan dengan config.CATEGORIES di backend.
 const defaultCategories = [
   { name: "Kursi", color: "#6478e8" },
   { name: "Meja", color: "#d69b42" },
   { name: "Papan tulis", color: "#299c83" },
   { name: "Laptop", color: "#bc78d4" },
   { name: "Lemari", color: "#dc7777" },
+  { name: "Buku", color: "#e0679a" },
+  { name: "Tas", color: "#4aa3c9" },
+  { name: "Botol", color: "#7cb342" },
+  { name: "Jam", color: "#f0883e" },
+  { name: "Ponsel", color: "#8e7cc3" },
+  // { name: "Monitor", color: "#3f8f8f" }, // dinonaktifkan (DISABLED_CATEGORIES di backend)
+  { name: "Keyboard", color: "#a1887f" },
+  { name: "Mouse", color: "#c0a030" },
+  { name: "Gunting", color: "#d1495b" },
 ];
+
+// Kategori nonaktif: tidak tampil di filter, tapi warnanya dipakai agar
+// riwayat lama yang masih berisi kategori ini tetap tampil benar.
+const defaultDisabledCategories = [{ name: "Monitor", color: "#3f8f8f" }];
 
 function readRoute() {
   const [page, id] = window.location.hash.replace(/^#/, "").split("/");
@@ -41,6 +56,9 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState("Semua objek");
   const [dragging, setDragging] = useState(false);
   const [categories, setCategories] = useState(defaultCategories);
+  const [disabledCategories, setDisabledCategories] = useState(
+    defaultDisabledCategories,
+  );
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +89,9 @@ export default function App() {
       .then((response) => response.json())
       .then((data) => {
         setCategories(data.categories);
+        if (Array.isArray(data.disabled_categories)) {
+          setDisabledCategories(data.disabled_categories);
+        }
         setOnline(true);
       })
       .catch(() => setOnline(false)); // pakai daftar bawaan jika backend mati
@@ -163,7 +184,10 @@ export default function App() {
   }
 
   const colorOf = (name) =>
-    categories.find((category) => category.name === name)?.color ?? "#999";
+    (
+      categories.find((category) => category.name === name) ??
+      disabledCategories.find((category) => category.name === name)
+    )?.color ?? "#999";
   const visibleCounts = result
     ? Object.entries(result.counts).filter(
         ([name]) => activeCategory === "Semua objek" || name === activeCategory,
@@ -471,10 +495,14 @@ export default function App() {
                 </div>
               ) : result ? (
                 <div className="results-body">
-                  <img
+                  <DetectionImage
                     className="results-image"
-                    src={fileUrl(result.annotated_url)}
-                    alt="Foto dengan kotak deteksi"
+                    src={fileUrl(result.original_url) ?? image}
+                    detections={result.detections}
+                    width={result.width}
+                    height={result.height}
+                    filter={activeCategory}
+                    colorOf={colorOf}
                   />
                   {result.id != null && (
                     <a className="stat-link" href={`#riwayat/${result.id}`}>
@@ -526,7 +554,9 @@ export default function App() {
                 <span className="model-value">
                   YOLO ·{" "}
                   {result
-                    ? result.model.mode === "custom"
+                    ? result.model.mode === "hybrid"
+                      ? "Hybrid (kustom + COCO)"
+                      : result.model.mode === "custom"
                       ? "Model kustom"
                       : "COCO pretrained"
                     : "Siap menganalisis"}

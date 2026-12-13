@@ -20,6 +20,7 @@ class Detection(BaseModel):
     color: str
     bbox: BBox
     bbox_norm: BBoxNorm
+    source: str = "custom"  # "custom" (best.pt) atau "coco" (mode hybrid)
 
 class ModelInfo(BaseModel):
     mode: str

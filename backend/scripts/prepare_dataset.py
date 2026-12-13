@@ -11,7 +11,9 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 DATASET = BACKEND.parent / "dataset"
 sys.path.insert(0, str(BACKEND))
-from app.config import CATEGORIES
+# Dataset tetap memakai semua kategori (termasuk yang dinonaktifkan) supaya
+# indeks kelas pada label YOLO tidak bergeser.
+from app.config import ALL_CATEGORIES as CATEGORIES
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 COCO128_URL = "https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip"

@@ -18,7 +18,14 @@ def health():
 
 @router.get("/categories")
 def categories():
-    return {"categories": config.CATEGORIES, "model": detector.info()}
+    # disabled_categories: kategori nonaktif + warnanya, hanya agar riwayat
+    # lama yang masih berisi kategori tsb tetap tampil dengan warna yang benar.
+    disabled = [c for c in config.ALL_CATEGORIES if c["name"] in config.DISABLED_CATEGORIES]
+    return {
+        "categories": config.CATEGORIES,
+        "disabled_categories": disabled,
+        "model": detector.info(),
+    }
 
 @router.get("/stats")
 def stats():
@@ -62,6 +69,7 @@ def detect(
             color=next(c["color"] for c in config.CATEGORIES if c["name"] == d.label),
             bbox=schemas.BBox(x1=d.x1, y1=d.y1, x2=d.x2, y2=d.y2),
             bbox_norm=schemas.BBoxNorm(x=d.x1 / w, y=d.y1 / h, w=(d.x2 - d.x1) / w, h=(d.y2 - d.y1) / h),
+            source=d.source,
         )
         for d in raw
     ]

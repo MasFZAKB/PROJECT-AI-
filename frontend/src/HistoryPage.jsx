@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import DetectionImage, { ALL } from "./DetectionImage.jsx";
 import Icon from "./Icon.jsx";
 import { apiFetch, fileUrl, formatDate, pad } from "./api.js";
 
@@ -89,6 +90,7 @@ function HistoryDetail({ id, colorOf, onDeleted }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
+  const [filter, setFilter] = useState(ALL);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -145,7 +147,15 @@ function HistoryDetail({ id, colorOf, onDeleted }) {
   }
 
   const counts = sortedCounts(data.counts);
-  const imageSrc = fileUrl(showOriginal ? data.original_url : data.annotated_url);
+  // Kotak digambar di frontend di atas foto asli agar bisa difilter per kategori.
+  // Jika foto asli tidak ada, pakai gambar hasil dari backend.
+  const overlay = !showOriginal && Boolean(data.original_url);
+  const imageSrc = fileUrl(
+    showOriginal || overlay ? data.original_url : data.annotated_url,
+  );
+  const visibleDetections = data.detections.filter(
+    (d) => filter === ALL || d.label === filter,
+  );
 
   return (
     <>
@@ -180,7 +190,16 @@ function HistoryDetail({ id, colorOf, onDeleted }) {
             )}
           </div>
           <div className="detail-image">
-            {imageSrc ? (
+            {imageSrc && overlay ? (
+              <DetectionImage
+                src={imageSrc}
+                detections={data.detections}
+                width={data.width}
+                height={data.height}
+                filter={filter}
+                colorOf={colorOf}
+              />
+            ) : imageSrc ? (
               <img
                 src={imageSrc}
                 alt={showOriginal ? "Foto asli" : "Foto dengan kotak deteksi"}
@@ -213,25 +232,50 @@ function HistoryDetail({ id, colorOf, onDeleted }) {
           {counts.length === 0 ? (
             <p className="results-none">Tidak ada objek terdeteksi.</p>
           ) : (
-            <ul className="results-counts">
-              {counts.map(([name, count]) => (
-                <li key={name}>
-                  <span
-                    className="category-dot"
-                    style={{ backgroundColor: colorOf(name) }}
-                  />
-                  <span className="count-name">{name}</span>
-                  <strong>{count}</strong>
+            <>
+              <p className="detail-hint">
+                Klik kategori untuk menampilkan kotaknya saja.
+              </p>
+              <ul className="results-counts filterable">
+                <li>
+                  <button
+                    className={filter === ALL ? "on" : ""}
+                    aria-pressed={filter === ALL}
+                    onClick={() => setFilter(ALL)}
+                  >
+                    <span className="category-dot all-dot" />
+                    <span className="count-name">{ALL}</span>
+                    <strong>{data.total}</strong>
+                  </button>
                 </li>
-              ))}
-            </ul>
+                {counts.map(([name, count]) => (
+                  <li key={name}>
+                    <button
+                      className={filter === name ? "on" : ""}
+                      aria-pressed={filter === name}
+                      onClick={() => {
+                        setFilter(filter === name ? ALL : name);
+                        setShowOriginal(false);
+                      }}
+                    >
+                      <span
+                        className="category-dot"
+                        style={{ backgroundColor: colorOf(name) }}
+                      />
+                      <span className="count-name">{name}</span>
+                      <strong>{count}</strong>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
 
-          {data.detections.length > 0 && (
+          {visibleDetections.length > 0 && (
             <>
               <h3 className="detail-heading">Daftar deteksi</h3>
               <ol className="detection-list">
-                {data.detections.map((d, i) => (
+                {visibleDetections.map((d, i) => (
                   <li key={i}>
                     <span
                       className="category-dot"
