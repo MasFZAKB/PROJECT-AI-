@@ -129,6 +129,7 @@ def get_history(analysis_id: int):
         annotated_url=_url("results", r["annotated_file"]),
         inference_ms=r["inference_ms"] or 0,
         model=schemas.ModelInfo(**detector.info()),
+        created_at=r["created_at"],
     )
 
 @router.delete("/history/{analysis_id}", status_code=204)
