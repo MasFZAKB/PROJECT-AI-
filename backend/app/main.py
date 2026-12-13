@@ -17,7 +17,7 @@ async def lifespan(_: FastAPI):
     detector.load()
     yield
 
-app = FastAPI(title="Kelasku API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Detekta API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,4 +32,4 @@ app.mount("/files/results", StaticFiles(directory=config.RESULT_DIR), name="resu
 
 @app.get("/")
 def root():
-    return {"app": "Kelasku API", "docs": "/docs", "health": "/api/health"}
+    return {"app": "Detekta API", "docs": "/docs", "health": "/api/health"}

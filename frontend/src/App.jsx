@@ -24,7 +24,11 @@ function readRoute() {
 
 function readSavedTheme() {
   try {
-    return localStorage.getItem("kelasku-theme") === "dark";
+    const saved =
+      localStorage.getItem("detekta-theme") ??
+      localStorage.getItem("sightly-theme") ??
+      localStorage.getItem("kelasku-theme"); // kunci lama, agar tema tersimpan tidak hilang
+    return saved === "dark";
   } catch {
     return false;
   }
@@ -50,7 +54,7 @@ export default function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
 
     try {
-      localStorage.setItem("kelasku-theme", dark ? "dark" : "light");
+      localStorage.setItem("detekta-theme", dark ? "dark" : "light");
     } catch {
       // Tema tetap berfungsi meskipun penyimpanan browser tidak tersedia.
     }
@@ -169,10 +173,10 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="DetAI beranda">
+        <a className="brand" href="#" aria-label="Detekta beranda">
           <span className="brand-mark">D</span>
           <span className="brand-name">
-            DetAI<span>.</span>
+            Detekta<span>.</span>
           </span>
         </a>
 
@@ -224,7 +228,7 @@ export default function App() {
           <div className="profile">
             <div className="avatar">D</div>
             <div className="profile-info">
-              <strong>DetAI Workspace</strong>
+              <strong>Detekta Workspace</strong>
               <span>Proyek kelompok</span>
             </div>
             <button
@@ -593,7 +597,7 @@ export default function App() {
 
           <footer className="page-footer">
             <span>
-              DetAI <span className="footer-dot">·</span> Deteksi AI.
+              Detekta <span className="footer-dot">·</span> Deteksi AI.
             </span>
           </footer>
         </div>

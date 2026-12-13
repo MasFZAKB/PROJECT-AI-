@@ -46,18 +46,18 @@ def main() -> None:
         device=args.device,
         patience=args.patience,
         project=str(BACKEND / "runs"),
-        name="kelasku",
+        name="detekta",
         exist_ok=True,
     )
 
-    best = BACKEND / "runs" / "kelasku" / "weights" / "best.pt"
+    best = BACKEND / "runs" / "detekta" / "weights" / "best.pt"
     if best.exists():
         target = BACKEND / "models" / "best.pt"
         target.parent.mkdir(exist_ok=True)
         shutil.copy2(best, target)
         print(f"\nModel disalin ke {target}. Restart backend untuk memakainya.")
     else:
-        print("best.pt tidak ditemukan; cek folder runs/kelasku.")
+        print("best.pt tidak ditemukan; cek folder runs/detekta.")
 
 if __name__ == "__main__":
     main()

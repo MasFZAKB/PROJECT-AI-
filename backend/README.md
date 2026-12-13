@@ -1,4 +1,4 @@
-# Kelasku — Backend (FastAPI + YOLO)
+# Detekta — Backend (FastAPI + YOLO)
 
 API deteksi objek ruang kelas: **Kursi/bangku, Meja, Papan tulis, Laptop, Lemari, Buku, Tas, Botol, Jam, Ponsel, Monitor, Keyboard, Mouse, Gunting**.
 

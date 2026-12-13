@@ -15,7 +15,7 @@ from app.config import CATEGORIES
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 COCO128_URL = "https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip"
-COCO_TO_KELASKU = {
+COCO_TO_DETEKTA = {
     56: 0, 13: 0,   # chair, bench -> Kursi
     60: 1,          # dining table -> Meja
     63: 3,          # laptop
@@ -74,8 +74,8 @@ def cmd_auto(args: argparse.Namespace) -> None:
             lines = []
             for line in lbl.read_text().splitlines():
                 parts = line.split()
-                if parts and int(parts[0]) in COCO_TO_KELASKU:
-                    lines.append(" ".join([str(COCO_TO_KELASKU[int(parts[0])]), *parts[1:]]))
+                if parts and int(parts[0]) in COCO_TO_DETEKTA:
+                    lines.append(" ".join([str(COCO_TO_DETEKTA[int(parts[0])]), *parts[1:]]))
             if lines:  # hanya gambar yang berisi kelas yang relevan
                 out = remapped_dir / lbl.name
                 out.write_text("\n".join(lines) + "\n")

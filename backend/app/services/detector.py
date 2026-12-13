@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageOps
 from .. import config
 
-log = logging.getLogger("kelasku.detector")
+log = logging.getLogger("detekta.detector")
 
 COLOR_BY_NAME = {c["name"]: c["color"] for c in config.CATEGORIES}
 ID_BY_NAME = {c["name"]: i for i, c in enumerate(config.CATEGORIES)}
@@ -17,7 +17,7 @@ _NAME_LOOKUP = {c["name"].lower(): c["name"] for c in config.CATEGORIES}
 
 
 def to_category(model_class_name: str) -> str | None:
-    """Petakan nama kelas model ke kategori Kelasku (None = abaikan)."""
+    """Petakan nama kelas model ke kategori Detekta (None = abaikan)."""
     key = model_class_name.strip().lower().replace("_", " ")
     return _NAME_LOOKUP.get(key) or config.COCO_ALIASES.get(key)
 def _hex_to_bgr(hex_color: str) -> tuple[int, int, int]:
