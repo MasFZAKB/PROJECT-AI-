@@ -214,10 +214,10 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="Kelasku beranda">
-          <span className="brand-mark">K</span>
+        <a className="brand" href="#" aria-label="DetAI beranda">
+          <span className="brand-mark">D</span>
           <span className="brand-name">
-            kelasku<span>.</span>
+            DetAI<span>.</span>
           </span>
         </a>
 
@@ -242,18 +242,20 @@ export default function App() {
 
         <div className="sidebar-bottom">
           <div className="sidebar-note">
-            <span className="note-indicator" />
+            <span
+              className={`note-indicator ${online ? "online" : "offline"}`}
+            />
             <div>
-              <strong>Mode pengembangan</strong>
+              <strong>Status Backend</strong>
               <p>
                 {online ? "Backend AI terhubung" : "Backend belum terhubung"}
               </p>
             </div>
-          </div>
+          </div>{" "}
           <div className="profile">
-            <div className="avatar">K</div>
+            <div className="avatar">D</div>
             <div className="profile-info">
-              <strong>Kelasku Workspace</strong>
+              <strong>DetAI Workspace</strong>
               <span>Proyek kelompok</span>
             </div>
             <button
@@ -275,9 +277,7 @@ export default function App() {
             <span>Dashboard</span>
           </div>
           <div className="topbar-actions">
-            <span className="environment">
-              <span /> Prototype
-            </span>
+            <span className="environment"></span>
             <button
               className="theme-button"
               onClick={() => setDark((value) => !value)}
@@ -298,10 +298,6 @@ export default function App() {
               <p className="welcome-description">
                 Kenali dan hitung objek di ruang kelas melalui satu foto.
               </p>
-            </div>
-            <div className="date-chip">
-              <span className="date-dot" />
-              Prototipe aktif
             </div>
           </section>
 
@@ -586,10 +582,8 @@ export default function App() {
 
           <footer className="page-footer">
             <span>
-              Kelasku <span className="footer-dot">·</span> Kenali lebih dalam
-              kelasmu.
+              DetAI <span className="footer-dot">·</span> Deteksi AI.
             </span>
-            <span></span>
           </footer>
         </div>
       </main>

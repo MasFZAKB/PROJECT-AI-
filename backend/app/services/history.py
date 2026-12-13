@@ -1,13 +1,9 @@
-"""Riwayat analisis disimpan di SQLite (tanpa dependensi tambahan)."""
 from __future__ import annotations
-
 import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
-
 from .. import config
-
 
 @contextmanager
 def _conn():
@@ -18,7 +14,6 @@ def _conn():
         con.commit()
     finally:
         con.close()
-
 
 def init_db() -> None:
     with _conn() as con:
@@ -56,7 +51,6 @@ def _row(r: sqlite3.Row) -> dict:
     d["detections"] = json.loads(d["detections"])
     return d
 
-
 def list_(limit: int, offset: int) -> tuple[list[dict], int]:
     with _conn() as con:
         total = con.execute("SELECT COUNT(*) FROM analyses").fetchone()[0]
@@ -65,12 +59,10 @@ def list_(limit: int, offset: int) -> tuple[list[dict], int]:
         ).fetchall()
     return [_row(r) for r in rows], total
 
-
 def get(analysis_id: int) -> dict | None:
     with _conn() as con:
         r = con.execute("SELECT * FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
     return _row(r) if r else None
-
 
 def delete(analysis_id: int) -> dict | None:
     item = get(analysis_id)
@@ -78,7 +70,6 @@ def delete(analysis_id: int) -> dict | None:
         with _conn() as con:
             con.execute("DELETE FROM analyses WHERE id = ?", (analysis_id,))
     return item
-
 
 def stats() -> dict:
     with _conn() as con:

@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import argparse
 import random
 import shutil
@@ -32,7 +31,6 @@ COCO_TO_KELASKU = {
 }
 
 def write_data_yaml() -> None:
-    """Buat dataset/data.yaml dari CATEGORIES agar selalu sinkron dengan backend."""
     DATASET.mkdir(parents=True, exist_ok=True)
     lines = ["path: .", "train: images/train", "val: images/val", "", "names:"]
     lines += [f"  {i}: {c['name']}" for i, c in enumerate(CATEGORIES)]

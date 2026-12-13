@@ -123,7 +123,6 @@ button {
   font-weight: 800;
   letter-spacing: -1px;
 }
-
 .brand-name {
   font-family: "Manrope", sans-serif;
   font-size: 21px;
@@ -210,7 +209,18 @@ button {
   height: 7px;
   margin-top: 5px;
   border-radius: 50%;
-  background: #d9a044;
+  background: #ef4444; /* Default merah saat belum terhubung */
+  transition: background-color 0.3s ease;
+}
+
+.note-indicator.online,
+.status-indicator.online {
+  background: #44d97d !important; /* Hijau saat terhubung */
+}
+
+.note-indicator.offline,
+.status-indicator.offline {
+  background: #ef4444 !important; /* Merah saat terputus */
 }
 
 .sidebar-note strong,
@@ -234,7 +244,6 @@ button {
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
-
 .avatar {
   display: grid;
   flex: 0 0 auto;
@@ -391,19 +400,6 @@ h3 {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.7;
-}
-
-.date-chip {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 11px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 11px;
 }
 
 .date-dot {
@@ -1132,10 +1128,6 @@ h3 {
 
 .welcome-description {
   font-size: 14px;
-}
-
-.date-chip {
-  font-size: 12px;
 }
 
 .stat-label {
