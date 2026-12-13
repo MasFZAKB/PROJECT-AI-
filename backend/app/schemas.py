@@ -39,6 +39,7 @@ class DetectResponse(BaseModel):
     annotated_url: str | None
     inference_ms: float
     model: ModelInfo
+    created_at: str | None = None
 
 class HistoryItem(BaseModel):
     id: int
