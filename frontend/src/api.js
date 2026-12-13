@@ -1,4 +1,4 @@
-export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+export const API = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export const fileUrl = (path) => (path ? `${API}${path}` : null);
 
@@ -7,7 +7,9 @@ export async function apiFetch(path, options) {
   try {
     response = await fetch(`${API}${path}`, options);
   } catch {
-    throw new Error(`Backend tidak terjangkau. Pastikan server berjalan di ${API}`);
+    throw new Error(
+      `Backend tidak terjangkau. Pastikan server berjalan di ${API}`,
+    );
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
