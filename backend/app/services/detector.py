@@ -12,8 +12,6 @@ from .. import config
 log = logging.getLogger("detekta.detector")
 
 COLOR_BY_NAME = {c["name"]: c["color"] for c in config.ALL_CATEGORIES}
-# Hanya kategori aktif; class_id tetap memakai urutan ALL_CATEGORIES supaya
-# ID tidak bergeser saat ada kategori yang dinonaktifkan.
 _ALL_IDS = {c["name"]: i for i, c in enumerate(config.ALL_CATEGORIES)}
 ID_BY_NAME = {c["name"]: _ALL_IDS[c["name"]] for c in config.CATEGORIES}
 _NAME_LOOKUP = {c["name"].lower(): c["name"] for c in config.CATEGORIES}
@@ -55,18 +53,34 @@ def iou(a: RawDetection, b: RawDetection) -> float:
     area_b = (b.x2 - b.x1) * (b.y2 - b.y1)
     return inter / (area_a + area_b - inter)
 
+_NOT_ON_BOARD_LABELS = {
+    "Monitor", "Laptop", "Keyboard", "Mouse",
+    "Buku", "Tas", "Botol", "Meja", "Kursi",
+}
+
+def _is_inside_or_overlapping_board(mon: RawDetection, boards: list[RawDetection]) -> bool:
+    """Cek apakah deteksi Monitor sebenarnya adalah Papan tulis yang salah tebak."""
+    cx = (mon.x1 + mon.x2) / 2.0
+    cy = (mon.y1 + mon.y2) / 2.0
+    for b in boards:
+        if iou(mon, b) >= 0.20:
+            return True
+        if b.x1 <= cx <= b.x2 and b.y1 <= cy <= b.y2:
+            return True
+    return False
+
 
 def merge_detections(
     primary: list[RawDetection], extra: list[RawDetection], iou_thr: float
 ) -> list[RawDetection]:
-    """Gabung deteksi best.pt (primary) dengan COCO (extra) per kategori.
-
-    Kotak COCO yang tumpang tindih (IoU >= iou_thr) dengan kotak berkategori
-    sama dianggap objek yang sama: hanya yang confidence-nya tertinggi dipakai.
-    Kotak COCO yang tidak tumpang tindih ditambahkan (objek yang terlewat).
-    """
+    """Gabung deteksi best.pt (primary) dengan COCO (extra) per kategori."""
+    boards = [d for d in primary if d.label == "Papan tulis"]
     kept = list(primary)
     for d in sorted(extra, key=lambda x: x.confidence, reverse=True):
+        # Tolak deteksi COCO jika menempel/bertumpuk pada Papan tulis
+        if d.label in _NOT_ON_BOARD_LABELS and _is_inside_or_overlapping_board(d, boards):
+            continue
+
         dupes = [k for k in kept if k.label == d.label and iou(k, d) >= iou_thr]
         if not dupes:
             kept.append(d)
@@ -88,7 +102,6 @@ class Detector:
         self._coco_map: dict[int, str] = {}
 
     def load(self) -> None:
-        """Dipanggil sekali saat backend start; model disimpan di memori."""
         if self._model is not None:
             return
         from ultralytics import YOLO  # import lambat -> ditunda
@@ -147,6 +160,45 @@ class Detector:
             ],
         }
 
+    @staticmethod
+    def _valid_geometry(
+        label: str,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        img_w: int,
+        img_h: int,
+    ) -> bool:
+        """Validasi proporsi & ukuran kotak deteksi agar tidak salah tebak."""
+        w = max(0.0, x2 - x1)
+        h = max(0.0, y2 - y1)
+        if w <= 0 or h <= 0:
+            return False
+
+        if label == "Papan tulis":
+            # Tolak layar proyektor (4:3 / 1:1) & pintu vertikal
+            if w < (h * 1.35):
+                return False
+
+        elif label == "Monitor":
+# Monitor komputer berada di atas meja (area tengah-bawah foto),
+            # tolak jendela kaca/ventilasi yang posisinya tinggi di bagian atas dinding.
+            cy = (y1 + y2) / 2.0
+            if img_h > 0 and cy < (img_h * 0.42):
+                return False
+
+            # Tolak jika ukurannya raksasa seperti papan tulis (> 22% luas foto)
+            img_area = float(img_w * img_h)
+            if img_area > 0 and ((w * h) / img_area) > 0.22:
+                return False
+            # Izinkan sudut foto dari samping maupun depan
+            ratio = w / h
+            if ratio < 0.45 or ratio > 2.5:
+                return False
+
+        return True
+
     def _run(
         self,
         model,
@@ -157,6 +209,7 @@ class Detector:
         categories: set[str] | None,
         source: str,
     ) -> list[RawDetection]:
+        img_h, img_w = bgr.shape[:2]
         with self._lock:  # model Ultralytics tidak dijamin thread-safe
             results = model.predict(
                 bgr,
@@ -175,6 +228,8 @@ class Detector:
             if label is None or (categories and label not in categories):
                 continue
             x1, y1, x2, y2 = (float(v) for v in xyxy)
+            if not self._valid_geometry(label, x1, y1, x2, y2, img_w, img_h):
+                continue
             out.append(
                 RawDetection(label, ID_BY_NAME[label], float(score), x1, y1, x2, y2, source)
             )
@@ -182,8 +237,6 @@ class Detector:
 
     @staticmethod
     def _min_conf(d: RawDetection, base_conf: float) -> float:
-        # Batas per kategori (mis. Papan tulis 90%); conf dari request tetap
-        # berlaku kalau lebih tinggi. Kotak COCO juga kena COCO_MIN_CONF.
         m = max(base_conf, config.CLASS_MIN_CONF.get(d.label, 0.0))
         if d.source == "coco":
             m = max(m, config.COCO_MIN_CONF, config.COCO_CLASS_MIN_CONF.get(d.label, 0.0))
@@ -211,8 +264,6 @@ class Detector:
             coco = self._run(
                 self._coco, self._coco_map, bgr, base_conf, iou_thr, categories, "coco"
             )
-            # Buang kotak lemah dulu (kedua sumber) supaya kotak di bawah batas
-            # tidak "mengalahkan" kotak valid saat digabung per kategori.
             dets = [d for d in dets if d.confidence >= self._min_conf(d, base_conf)]
             coco = [d for d in coco if d.confidence >= self._min_conf(d, base_conf)]
             dets = merge_detections(dets, coco, config.HYBRID_MERGE_IOU)
@@ -230,7 +281,6 @@ def load_image(data: bytes) -> Image.Image:
 
 
 def draw_detections(image: Image.Image, dets: list[RawDetection]) -> Image.Image:
-    """Gambar kotak + label pada salinan gambar."""
     canvas = np.asarray(image.convert("RGB")).copy()[:, :, ::-1].copy()
     h, w = canvas.shape[:2]
     thick = max(2, round(max(h, w) / 400))

@@ -552,10 +552,10 @@ export default function App() {
               <div className="results-footer">
                 <span>Model</span>
                 <span className="model-value">
-                  YOLO ·{" "}
+                  YOLOv8 ·{" "}
                   {result
                     ? result.model.mode === "hybrid"
-                      ? "Hybrid (kustom + COCO)"
+                      ? "Hybrid"
                       : result.model.mode === "custom"
                       ? "Model kustom"
                       : "COCO pretrained"

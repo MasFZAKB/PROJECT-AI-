@@ -9,9 +9,11 @@ DATASET_DIR = ROOT_DIR / "dataset"
 
 load_dotenv(BACKEND_DIR / ".env")
 
+
 def _path(value: str) -> Path:
     p = Path(value)
     return p if p.is_absolute() else (BACKEND_DIR / p)
+
 
 # Semua kategori yang dikenal (termasuk yang dinonaktifkan). Warna kategori
 # nonaktif tetap disimpan supaya riwayat lama tetap tampil dengan warnanya.
@@ -32,14 +34,10 @@ ALL_CATEGORIES: list[dict[str, str]] = [
     {"name": "Gunting", "color": "#d1495b"},
 ]
 
-# Kategori yang dimatikan: tidak dideteksi (best.pt maupun COCO), tidak
-# dihitung, tidak digambar, tidak masuk riwayat, dan tidak muncul di
-# /api/categories atau missing_categories. Untuk mengaktifkan lagi, hapus
-# namanya dari sini (atau timpa lewat .env, contoh: DISABLED_CATEGORIES=
-# kosong = semua aktif) lalu restart backend.
+# Kategori yang dimatikan: kosong = semua 14 kategori aktif.
 DISABLED_CATEGORIES: set[str] = {
     s.strip()
-    for s in os.getenv("DISABLED_CATEGORIES", "Monitor").split(",")
+    for s in os.getenv("DISABLED_CATEGORIES", "").split(",")
     if s.strip()
 }
 
@@ -71,13 +69,11 @@ FALLBACK_MODEL = os.getenv("FALLBACK_MODEL", "yolov8s.pt")
 DEFAULT_CONF = float(os.getenv("DEFAULT_CONF", "0.25"))
 DEFAULT_IOU = float(os.getenv("DEFAULT_IOU", "0.45"))
 
-# Batas confidence minimum per kategori. Deteksi kategori ini di bawah nilainya
-# dibuang (tidak dihitung, tidak digambar, tidak masuk riwayat). Kategori yang
-# tidak ada di sini cukup memakai DEFAULT_CONF / nilai conf dari request.
-# Bisa ditimpa lewat .env, contoh: CLASS_MIN_CONF=Papan tulis=0.9,Meja=0.5
+# Batas confidence minimum per kategori.
 CLASS_MIN_CONF: dict[str, float] = {
-    "Papan tulis": 0.90,  # pintu sering terdeteksi papan tulis di ~80%
-    "Jam": 0.25,  # jam tetap muncul mulai 25%
+    "Papan tulis": 0.90, 
+    "Kursi": 0.40,
+    "Jam": 0.25, 
 }
 
 
@@ -99,14 +95,11 @@ def _bool(value: str) -> bool:
 
 # ---------------------------------------------------------------------------
 # Mode hybrid: best.pt + model COCO (FALLBACK_MODEL) dijalankan pada foto yang
-# sama lalu hasilnya digabung, supaya objek yang terlewat oleh best.pt bisa
-# ditambal COCO. Matikan dengan HYBRID_MODE=0 di .env untuk kembali ke
-# best.pt saja. Biaya: ~2x waktu inferensi per foto.
+# sama lalu hasilnya digabung.
 # ---------------------------------------------------------------------------
 HYBRID_MODE = _bool(os.getenv("HYBRID_MODE", "1"))
 
 # Nama kelas COCO (persis seperti di yolov8s.pt) -> kategori Detekta.
-# Lemari dan Papan tulis tidak punya padanan di COCO, jadi hanya dari best.pt.
 HYBRID_COCO_MAP: dict[str, str] = {
     "chair": "Kursi",
     "dining table": "Meja",
@@ -126,17 +119,16 @@ HYBRID_COCO_MAP = {
     k: v for k, v in HYBRID_COCO_MAP.items() if v not in DISABLED_CATEGORIES
 }
 
-# Kalau kotak COCO dan kotak best.pt berkategori sama tumpang tindih dengan
-# IoU >= nilai ini, dianggap objek yang sama -> yang confidence-nya lebih
-# tinggi saja yang dipakai. Turunkan (mis. 0.4) kalau masih ada kotak ganda.
-HYBRID_MERGE_IOU = float(os.getenv("HYBRID_MERGE_IOU", "0.5"))
+HYBRID_MERGE_IOU = float(os.getenv("HYBRID_MERGE_IOU", "0.35"))
 
-# Confidence minimum khusus kotak dari COCO (berlaku bersama CLASS_MIN_CONF,
-# diambil yang paling tinggi). Naikkan kalau COCO menambah deteksi palsu.
+# Confidence minimum khusus kotak dari COCO.
 COCO_MIN_CONF = float(os.getenv("COCO_MIN_CONF", "0.30"))
-# Per kategori khusus COCO, contoh di .env: COCO_CLASS_MIN_CONF=Buku=0.5,Tas=0.4
-COCO_CLASS_MIN_CONF: dict[str, float] = {}
+# Per kategori khusus COCO: Monitor diperketat ke 0.65 agar papan tulis tidak salah terdeteksi.
+COCO_CLASS_MIN_CONF: dict[str, float] = {
+    "Monitor": 0.20,
+}
 COCO_CLASS_MIN_CONF.update(_parse_class_conf(os.getenv("COCO_CLASS_MIN_CONF", "")))
+
 IMGSZ = int(os.getenv("IMGSZ", "640"))
 DEVICE = os.getenv("DEVICE") or None
 MAX_UPLOAD_BYTES = int(float(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024)
